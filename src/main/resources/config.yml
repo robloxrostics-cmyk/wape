@@ -1,10 +1,11 @@
 settings:
   prefix: '&6AlphaWipe &8» &7'
-  language: ru
 
-pre-wipe:
-  enabled: true
-  enable-whitelist-before-minutes: 60
+wipe:
+  interval-days: 30
+  # /wipe start <minutes> starts a one-time countdown. Deadline survives restart.
+  whitelist-before-minutes: 60
+  announcement-minutes: [1440, 720, 360, 60, 30, 10, 5, 1]
   kick-message:
     - '&6AlphaGrief'
     - '&cСЕРВЕР НА ВАЙПЕ!'
@@ -13,47 +14,38 @@ pre-wipe:
     - '&e%time%'
     - ''
     - '&aПосле вайпа можно будет зайти!'
-  restore-whitelist-state: true
-
-wipe:
-  interval-days: 30
-  announcement-minutes: [1440, 720, 360, 60, 30, 10, 5, 1]
   worlds:
     - world
-  regenerate-worlds: true
-  random-seed: true
+  regenerate-worlds: false
 
 backup:
   enabled: true
   directory: backups
-  before-reset: true
 
+# These commands are executed from CONSOLE. %player% and %uuid% are replaced
+# for every known account, including offline players. Put the exact syntax
+# supported by your economy plugins here.
 economy:
-  # Интеграции разрешены только через официальное API конкретного плагина.
-  # Неизвестные базы/файлы автоматически не изменяются.
-  auto-detect: true
-  reset-to: 0.0
-  integrations: []
+  reset-to: 0
+  per-player:
+    coins:
+      - 'eco set %player% 0'
+    rubles:
+      - 'rubles set %player% 0'
 
-  commands:
-    cleareco:
-      confirmation-required: true
-      description: Обнулить все найденные балансы монет
-    clearrubles:
-      confirmation-required: true
-      description: Обнулить все найденные балансы рилликов
-
+# Optional global console commands for clan plugin cleanup.
 clans:
-  enabled: false
-  integration: ''
+  commands: []
 
+# Optional WorldGuard cleanup commands. Keep empty until you confirm syntax.
 worldguard:
-  enabled: false
-  delete-all-regions: false
+  commands: []
 
-maintenance:
-  kick-players: true
-  keep-operators: true
+# Commands executed at the end of the wipe after the economy/clan/region steps.
+# World folder deletion is intentionally not automatic: loaded worlds must be
+# safely unloaded and backed up before removal. Use a tested server-side process.
+after-wipe:
+  commands: []
 
 discord:
   enabled: false
