@@ -1,19 +1,20 @@
 name: AlphaWipe
-version: 1.0.0
+version: 1.1.0
 main: ru.alphagrief.alphawipe.AlphaWipe
 api-version: '1.21'
 author: AlphaGrief
 description: Automated wipe manager for AlphaGrief
+softdepend: [Vault, WorldGuard]
 commands:
   wipe:
     description: AlphaWipe management
     usage: /wipe <status|start <minutes>|cancel|detect|reload>
     permission: alphawipe.admin
   cleareco:
-    description: Reset all player coin balances using configured console commands
+    description: Reset all Vault balances or configured coin commands
     permission: alphawipe.economy.reset
   clearrubles:
-    description: Reset all player ruble balances using configured console commands
+    description: Reset all configured ruble balances
     permission: alphawipe.economy.reset
 permissions:
   alphawipe.admin:
