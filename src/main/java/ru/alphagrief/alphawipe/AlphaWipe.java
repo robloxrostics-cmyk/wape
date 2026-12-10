@@ -7,11 +7,16 @@ import net.milkbowl.vault.economy.Economy;
 import org.bukkit.*;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.*;
+import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.nio.file.*;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -132,7 +137,7 @@ public final class AlphaWipe extends JavaPlugin {
     private void performWipeOnMainThread() {
         try {
             int coins = resetVaultEconomy();
-            int rubles = runPerPlayer("economy.per-player.rubles");
+            int rubles = resetRublesBalances();
             int clanCommands = runCommands("clans.commands");
             int regionCount = clearWorldGuardRegions();
             int regionCommands = runCommands("worldguard.commands");
@@ -166,6 +171,44 @@ public final class AlphaWipe extends JavaPlugin {
                     if (response.transactionSuccess()) changed++;
                 }
             } catch (Exception ex) { getLogger().warning("Vault reset failed for " + player.getUniqueId() + ": " + ex.getMessage()); }
+        }
+        return changed;
+    }
+
+    private int resetRublesBalances() {
+        Pattern pattern = Pattern.compile("(?iu)Баланс\\s+[^:]+:\\s*([0-9][0-9\\s.,]*)\\s*риллик(?:ов|а)?");
+        int changed = 0;
+        for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
+            String playerName = player.getName();
+            if (playerName == null || playerName.isBlank()) continue;
+            List<String> output = new ArrayList<>();
+            ConsoleCommandSender capture = (ConsoleCommandSender) Proxy.newProxyInstance(ConsoleCommandSender.class.getClassLoader(), new Class<?>[]{ConsoleCommandSender.class}, (proxy, method, args) -> {
+                if (method.getName().equals("sendMessage") && args != null) {
+                    Object value = args[args.length - 1];
+                    if (value instanceof String message) output.add(ChatColor.stripColor(message));
+                    if (value instanceof String[] messages) for (String message : messages) output.add(ChatColor.stripColor(message));
+                    return null;
+                }
+                if (method.getName().equals("hasPermission") || method.getName().equals("isOp")) return true;
+                if (method.getName().equals("getName")) return "AlphaWipe";
+                if (method.getName().equals("toString")) return "AlphaWipeBalanceCapture";
+                if (method.getReturnType() == boolean.class) return false;
+                if (method.getReturnType() == int.class) return 0;
+                if (method.getReturnType() == long.class) return 0L;
+                return null;
+            });
+            try {
+                Bukkit.dispatchCommand(capture, "rubles balance " + playerName);
+                Matcher matcher = pattern.matcher(String.join(" ", output));
+                if (!matcher.find()) { getLogger().warning("Could not parse rubles balance for " + playerName + ": " + output); continue; }
+                BigDecimal balance = new BigDecimal(matcher.group(1).replaceAll("[\\s,]", ""));
+                if (balance.signum() <= 0) continue;
+                String amount = balance.stripTrailingZeros().toPlainString();
+                if (Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "rubles remove " + playerName + " " + amount)) {
+                    changed++;
+                    getLogger().info("Removed " + amount + " rubles from " + playerName);
+                }
+            } catch (Exception ex) { getLogger().warning("Rubles reset failed for " + playerName + ": " + ex.getMessage()); }
         }
         return changed;
     }
@@ -243,6 +286,11 @@ public final class AlphaWipe extends JavaPlugin {
         if (commands.isEmpty()) {
             msg(sender, "&cДля этой валюты нет настроенных команд в config.yml.");
             msg(sender, "&7Добавь команду с %player% или %uuid%. Никакие данные не изменены.");
+            return;
+        }
+        if (key.equals("rubles")) {
+            int count = resetRublesBalances();
+            msg(sender, "&aРиллики обнулены. Игроков с изменённым балансом: &e" + count);
             return;
         }
         int count = runPerPlayer(path);
