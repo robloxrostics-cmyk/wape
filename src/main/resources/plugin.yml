@@ -1,0 +1,22 @@
+name: AlphaWipe
+version: 1.0.0
+main: ru.alphagrief.alphawipe.AlphaWipe
+api-version: '1.21'
+author: AlphaGrief
+description: Automated wipe management for AlphaGrief
+commands:
+  wipe:
+    description: AlphaWipe administration
+    usage: /wipe <status|detect|integrations|start|cancel>
+    permission: alphawipe.admin
+  cleareco:
+    description: Safely reset all supported economy balances
+    permission: alphawipe.economy.reset
+  clearrubles:
+    description: Safely reset all supported ruble balances
+    permission: alphawipe.economy.reset
+permissions:
+  alphawipe.admin:
+    default: op
+  alphawipe.economy.reset:
+    default: op
