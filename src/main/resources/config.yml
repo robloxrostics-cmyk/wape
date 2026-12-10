@@ -25,10 +25,13 @@ economy:
   # Coins: Vault API is used automatically if Vault + economy provider are installed.
   # Without Vault, put console commands here. They run once for each known account.
   per-player:
-    coins: []
-    # Replace with the actual command supported by your ruble plugin.
+    # Fallback if Vault is not installed. Uses EssentialsX-style syntax.
+    coins:
+      - 'eco set %player% 0'
+    # Common command pattern; change if your ruble plugin uses another syntax.
     # %player% = player name, %uuid% = UUID
-    rubles: []
+    rubles:
+      - 'rubles set %player% 0'
 
 clans:
   # Add the exact console command(s) of your clan plugin.
