@@ -50,10 +50,7 @@ public final class AlphaWipe extends JavaPlugin {
         long minutes = TimeUnit.MILLISECONDS.toMinutes(remaining);
         int whitelistAt = getConfig().getInt("wipe.whitelist-before-minutes", 60);
         if (minutes <= whitelistAt && !Bukkit.hasWhitelist()) {
-            whitelistWasEnabled = false;
             Bukkit.setWhitelist(true);
-            getConfig().set("wipe.whitelist-was-enabled", false);
-            saveConfig();
             for (var player : Bukkit.getOnlinePlayers()) {
                 if (!player.isOp()) player.kickPlayer(getKickMessage());
             }
@@ -137,6 +134,8 @@ public final class AlphaWipe extends JavaPlugin {
                     long minutes = Long.parseLong(args[1]);
                     if (minutes < 1) throw new NumberFormatException();
                     wipeEndAt = System.currentTimeMillis() + minutes * 60_000L;
+                    whitelistWasEnabled = Bukkit.hasWhitelist();
+                    getConfig().set("wipe.whitelist-was-enabled", whitelistWasEnabled);
                     lastAnnouncementMinute = Long.MIN_VALUE;
                     getConfig().set("wipe.end-at", wipeEndAt);
                     saveConfig();
