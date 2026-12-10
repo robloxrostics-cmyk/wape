@@ -1,27 +1,49 @@
 # AlphaWipe
 
-Paper 1.21.11 / Java 21 wipe-management plugin for AlphaGrief.
+AlphaGrief wipe manager for Paper 1.21.11 / Java 21.
 
 ## Build
-Requires JDK 21 and Maven 3.9+:
-
 ```bash
 mvn clean package
 ```
+Output: `target/alphawipe-1.0.0.jar`.
 
-The plugin JAR is created in `target/alphawipe-1.0.0.jar`.
+GitHub Actions builds the JAR on every push. Download the `AlphaWipe` artifact from the Actions run.
 
 ## Commands
-- `/wipe status`
-- `/wipe detect`
-- `/wipe integrations`
-- `/wipe start` (intentionally guarded until real integrations and backup flow are configured)
-- `/wipe cancel`
-- `/cleareco`
-- `/clearrubles`
+- `/wipe status` — show countdown
+- `/wipe start <minutes>` — start wipe countdown
+- `/wipe cancel` — cancel countdown before wipe begins
+- `/wipe detect` — show detected Vault and WorldGuard integrations
+- `/wipe reload` — reload config
+- `/cleareco` — reset all known player coin accounts using Vault API, or configured console commands
+- `/clearrubles` — run configured ruble reset commands for all known online/offline player accounts
 
-## Economy safety
-Economy reset commands are registered but intentionally do not modify any balances until a supported provider is implemented and configured. The plugin does not guess YAML/SQLite/MySQL schemas and never edits unknown plugin files. An integration must use the economy plugin's supported API and explicitly support offline accounts.
+## Included
+- Persistent countdown saved across server restarts.
+- Whitelist turns on when the countdown reaches configured `wipe.whitelist-before-minutes`.
+- Custom login denial text with live remaining time.
+- Offline and online account iteration for configured economy commands.
+- Vault economy API reset for all known offline accounts when Vault + an economy provider are installed.
+- WorldGuard region removal for each world listed under `wipe.worlds`.
+- ZIP backup of configured world folders before destructive operations.
+- Configured world unload, folder removal and fresh world generation with a random seed.
+- Optional console command lists for clan plugin cleanup and extra maintenance actions.
+- Whitelist is only turned off after successful completion if it was originally off.
 
-## Important
-The pre-wipe join listener shows the configured message when the server whitelist is already enabled. This initial project does not yet schedule the 60-minute countdown, toggle whitelist, delete worlds, remove WorldGuard regions, or delete clan data. Those operations require explicit integrations, backups, and a tested shutdown/restart workflow before activation.
+## Important configuration
+Edit `plugins/AlphaWipe/config.yml` after the first start.
+
+- Coins: Vault is preferred. If Vault is unavailable, the default fallback is `eco set %player% 0` (EssentialsX-style command).
+- Rubles: default is `rubles set %player% 0`. Change it to the actual reset syntax supported by your ruble plugin.
+- Clans: put the clan plugin's documented global reset/delete command(s) in `clans.commands`. There is no universal Bukkit API for unrelated clan plugins.
+- Worlds: list only the world folders that should be wiped in `wipe.worlds`.
+- Backups are stored in `plugins/AlphaWipe/backups`.
+
+Do not configure a command that has not been tested on your server. Make an external server backup before the first production wipe. The wipe keeps whitelist enabled if backup or world reset fails.
+
+## Dependencies
+- Paper 1.21.11
+- Java 21
+- Optional: Vault + an economy provider
+- Optional: WorldGuard 7.x (region reset)
